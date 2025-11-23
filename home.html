@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الصفحة العامة</title>
+<style>
+  body { margin:0; font-family:sans-serif; background:#fff7f0; padding:20px; }
+  h1 { color:#ff6a00; }
+  .menu-btn { position:fixed; top:20px; right:20px; background:#ff6a00; color:white; border:none; border-radius:12px; padding:12px 20px; font-weight:bold; cursor:pointer; display:none; }
+  .menu-btn:hover { background:#e65e00; }
+  .sidebar { position:fixed; top:0; right:-300px; width:300px; height:100%; background:white; padding:25px; transition:0.3s; box-shadow:-2px 0 12px rgba(0,0,0,0.2); display:none; }
+  .sidebar.open { right:0; display:block; }
+  .sidebar h2 { color:#ff6a00; text-align:center; margin-bottom:20px; }
+  .sidebar p, .sidebar button { margin:10px 0; font-size:14px; }
+  .sidebar button { width:100%; padding:12px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; }
+  .sidebar button.logout { background:#ff6a00; color:white; }
+  .sidebar button.logout:hover { background:#e65e00; }
+  .sidebar button.delete { background:#d30000; color:white; }
+  .sidebar button.delete:hover { background:#a00000; }
+  #posts { margin-top:30px; }
+  .post { background:white; padding:12px; margin:12px 0; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .post h4 { color:#ff6a00; margin:0 0 6px 0; }
+</style>
+</head>
+<body>
+
+<button class="menu-btn" onclick="toggleSidebar()">حسابي</button>
+<h1>مرحباً بك في الصفحة العامة!</h1>
+<div id="posts"></div>
+
+<div id="sidebar" class="sidebar">
+  <h2>حسابي الشخصي</h2>
+  <p><b>الاسم:</b> <span id="infoName"></span></p>
+  <p><b>رقم الهاتف:</b> <span id="infoPhone"></span></p>
+  <p><b>كلمة السر:</b> <span id="infoPass"></span></p>
+  <button onclick="goProfile()" style="background:#00aaff;color:white;">حسابي الشخصي</button>
+  <button class="logout" onclick="logout()">تسجيل خروج</button>
+  <button class="delete" onclick="deleteAccount()">حذف الحساب</button>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import { getDatabase, ref, onValue, remove, push } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyDVYoWats4bhKLbO8cu9hQ73WBjty-e5mA',
+  authDomain: 'aljj-28d36.firebaseapp.com',
+  databaseURL: 'https://aljj-28d36-default-rtdb.firebaseio.com',
+  projectId: 'aljj-28d36',
+  storageBucket: 'aljj-28d36.firebasestorage.app',
+  messagingSenderId: '256012982420',
+  appId: '1:256012982420:web:3a1541af04b99d658e7c81'
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const session = JSON.parse(localStorage.getItem('user'));
+if(!session) window.location.href='auth.html';
+
+document.querySelector('.menu-btn').style.display='inline-block';
+document.getElementById('infoName').textContent = session.username;
+document.getElementById('infoPhone').textContent = session.phone;
+document.getElementById('infoPass').textContent = session.password;
+
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); }
+function logout(){ localStorage.removeItem('user'); window.location.href='auth.html'; }
+function deleteAccount(){
+  if(confirm('هل أنت متأكد من حذف الحساب؟')){
+    remove(ref(db,'users/'+session.phone)).then(()=>{ localStorage.removeItem('user'); alert('تم حذف الحساب'); window.location.href='auth.html'; });
+  }
+}
+
+function goProfile(){
+  window.location.href='profile.html';
+}
+
+// تحميل المنشورات
+const postsDiv = document.getElementById('posts');
+const postsRef = ref(db,'posts');
+onValue(postsRef, snapshot=>{
+  postsDiv.innerHTML='';
+  snapshot.forEach(childSnap=>{
+    const post = childSnap.val();
+    const postEl = document.createElement('div');
+    postEl.className='post';
+    postEl.innerHTML=`<h4>${post.user}</h4><p>${post.content}</p>`;
+    postsDiv.prepend(postEl);
+  });
+});
+</script>
+
+</body>
+</html>
